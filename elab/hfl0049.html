@@ -1,0 +1,150 @@
+<HTML>
+<HEAD>
+<META NAME="robots" CONTENT="noindex, nofollow">
+<TITLE>
+The Electronic Labyrinth Home Page
+</TITLE>
+<META NAME="Description" CONTENT="The Electronic Labyrinth is a study of the implications of hypertext for creative writers looking to move beyond traditional notions of linearity.">
+<META NAME="Keywords" CONTENT="Electronic Labyrinth, hypertext, creative writers, writing, linearity, nonlinearity, nodes, author, reader, writer, readers, writers, literary, fiction, literature, book, Cortazar, Hopscotch, Nabokov, Pale Fire, Pavic, Dictionary of the Khazars, Sterne, Tristram Shandy, Michael Joyce, Afternoon, McDaid, Uncle Buddy, Phantom Funhouse, Christopher Keep, Tim McLaughlin, Robin Parmar, Electronic, Labyrinth">
+<META NAME="copyright" CONTENT="&copy; 1993-2001 Christopher Keep, Tim McLaughlin, Robin Parmar.">
+<META NAME="rating" CONTENT="general">
+<META NAME="resource-type"" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+<META NAME="Author" CONTENT="Robin Parmar">
+<META NAME="Reply-to" CONTENT="robin.escalation@ACM.org">
+<META NAME="contact_addr" content="robin.escalation@ACM.org">
+</HEAD>
+<SCRIPT TYPE="text/javascript" LANGUAGE="JavaScript"> <!-- Cloak On
+
+// cross-platform variables
+var
+     layer = "",
+     sty = "",
+     ie4  = false,
+     ns4 = false;
+
+// ============================================ detect
+// Browser detection
+function detect() {
+     if (document.all) {
+          doc = "document.all";
+          sty = ".style";
+          ie4 = true;
+     }
+
+     else if (document.layers) {
+          doc = "document";
+          sty ="";
+          ns4 = true;
+     } 
+}
+
+// ============================================ preloadGif
+function preloadGif(imgObj) {
+	if (ie4 || ns4) {
+		imgPath = 'res'
+		imgObject = imgObj + '_on'
+		eval( imgObject + ' = new Image() ' )
+		eval( imgObject + '.src= "' + imgPath + '/'+ imgObject + '.gif" ' )
+		imgObject = imgObj + '_off'
+		eval( imgObject + ' = new Image() ' )
+		eval( imgObject + '.src= "' + imgPath + '/'+ imgObject + '.gif" ' )
+	}
+}
+
+// ============================================ imgIn & imgOut
+function imgIn( imgNo ) {
+	if (ie4 || ns4) {
+		imgObject = imgName + "_" + imgNo
+		changeImage(imgObject, imgObject + "_on");
+	}
+}
+
+function imgOut( imgNo ) {
+	if (ie4 || ns4) {
+		imgObject = imgName + "_" + imgNo
+		changeImage(imgObject, imgObject + "_off");
+	}
+}
+
+// ============================================ changeImage
+function changeImage(imgName, imgObj) {
+     document.images[imgName].src = eval(imgObj+".src");
+}
+
+detect();
+
+imgName = "elab"
+
+// images for our rollovers
+preloadGif("elab_1");
+preloadGif("elab_2");
+preloadGif("elab_3");
+preloadGif("elab_4");
+preloadGif("elab_5");
+// Cloak Off  -->  </SCRIPT>
+
+<BODY>
+<P>
+<IMG SRC="res/elab.gif" ALT="The Electronic Labyrinth" WIDTH="400" HEIGHT="50" BORDER="0"><BR>
+<IMG SRC="res/elab_0.gif" WIDTH="24" HEIGHT="30" BORDER="0"><A HREF="elab.html" onMouseOver="imgIn('1');return true;" onMouseOut="imgOut('1');return true;"><IMG SRC="res/elab_1_off.gif" NAME="elab_1" ALT="Home" WIDTH="56" HEIGHT="30" BORDER="0"></A><A HREF="hfl0276.html" onMouseOver="imgIn('2');return true;" onMouseOut="imgOut('2');return true;"><IMG SRC="res/elab_2_off.gif" NAME="elab_2" ALT="Contents" WIDTH="70" HEIGHT="30" BORDER="0"></A><A HREF="hfl0267.html" onMouseOver="imgIn('3');return true;" onMouseOut="imgOut('3');return true;"><IMG SRC="res/elab_3_off.gif" NAME="elab_3" ALT="Timeline" WIDTH="76" HEIGHT="30" BORDER="0"></A><A HREF="hfl0268.html" onMouseOver="imgIn('4');return true;" onMouseOut="imgOut('4');return true;"><IMG SRC="res/elab_4_off.gif" NAME="elab_4" ALT="Bibliography" WIDTH="94" HEIGHT="30" BORDER="0"></A><A HREF="hfl000a.html" onMouseOver="imgIn('5');return true;" onMouseOut="imgOut('5');return true;"><IMG SRC="res/elab_5_off.gif" NAME="elab_5" ALT="Index" WIDTH="55" HEIGHT="30" BORDER="0"></A><IMG SRC="res/elab_6.gif" WIDTH="25" HEIGHT="30" BORDER="0">
+</P>
+
+
+<H1>Introduction</H1>
+
+<P><I>The Electronic Labyrinth</I> is a study of the implications of hypertext for creative writers looking to move beyond traditional notions of linearity.</P>
+
+<P>Our project evaluates hypertext and its potential for use by literary artists in three ways:</P>
+
+<OL>
+<LI>By placing the development of hypertext in the context of the literary tradition of non-linear approaches to narrative. This context provides a means of re-evaluating the concept of the book in the age of electronic text. Specific points of investigation include Cort&#225;zar's <I>Hopscotch</I>, Nabokov's <I>Pale Fire</I>, Pavic's <I>Dictionary of the Khazars</I>, and Sterne's <I>Tristram Shandy</I>.</LI>
+
+<LI>By investigating literary works created specifically for computerized hypertext. These include Joyce's <I>Afternoon, A Story</I>, McDaid's <I>Uncle Buddy's Phantom Funhouse</I>, and Wilmott's <I>Everglade</I>.</LI>
+
+<LI>By evaluating the hardware platforms and software environments available to writers. Criteria include ease of use, availability, methods of distribution and publication, and the tools available to the writer and reader. Our emphasis is placed on the assumptions each environment makes of the writing and reading processes, the metaphors reinforced by the environment, and the freedom allowed the writer to explore new forms. We have focused on IBM-compatible and Apple hardware platforms, and reviewed such software as Eastgate System's <I>Storyspace</I>, Claris' <I>HyperCard</I>, IBM's <I>Linkway</I>, and Ntergaid's <I>Hyperwriter</I>.</LI>
+</OL>
+
+<H3>About The Authors</H3>
+<ul>
+<li><A HREF="hfl0005.html">Christopher Keep</A></li>
+<li><A HREF="hfl0004.html">Tim McLaughlin</A></li>
+<li><A HREF="hfl0003.html">Robin Parmar</A></li>
+</ul>
+
+<H3>Links</H3>
+
+<P>Since this document was originally designed to be self-contained, it contains few links to external documents. To provide for further exploration of hypertext theory and practice, visit <A HREF="http://www.duke.edu/~mshumate/hyperfic.html"><I>Hyperizons</I></A>, a comprehensive master list.</P>
+
+<P>Please <B>do not</B> ask us to link to your site. That is not the function of this document.</P> 
+
+<H3>Mirror Site</H3>
+
+<P>You may wish to browse our primary host <A HREF="http://eserver.org/elab/">EServer</A>, at the University of Washington, if you are closer to that site or experience slow browsing here.</P>
+
+<H3>Disclaimer</H3>
+
+<P><I>The Electronic Labyrinth</I> presents the results of a research project mostly undertaken in 1993. Many recent texts, authoring systems and theoretical approaches are not covered. In particular, please be aware that any vendors mentioned herein could very well have completely different versions of their products available or may even be out of business. Contact the company in question for up-to-date information. Please <B>do not</B> ask us about proprietary hardware and software.</P>
+
+<P>Despite the dated nature of some of the contents, we have decided to keep <I>The Electronic Labyrinth</I> available in its original form.</P>
+
+<H3>Contact Information</H3>
+
+<P>Please <A HREF="contact.html">contact us</A> by e-mail.</P>
+
+<H3>Acknowledgements</H3>
+
+<P>This project was based on <I>Hypertext Fiction and the Literary Artist</I>, research made possible through the assistance of the Canada Council for the Arts. Copyright is as stated at the bottom of each page.</P>
+
+<P><I>The Electronic Labyrinth</I> was originally written in 1993 and adapted for the World-Wide Web in November 1995. It was initially hosted at the University of Alberta, and then at the University of Victoria from August 1997 to July 2000.</P>
+
+<P>Thanks for help in days gone by to: the University of Western Ontario Philosophy Department, William McLaughlin, Andrew Mactavish, and Katherine Hajer. We kindly acknowledge all who have contributed information, criticism, and materials for review.</P>
+
+<H3>The Small Print</H3>
+
+<P><small>All brand names and product names used in this study are trademarks, trade names, or registered trademarks of their respective holders, and are used for identification purposes only.</small></P>
+
+<P><small>The authors have used their best efforts in preparing this study. They make no representation or warranties with respect to the accuracy or completeness of the contents of this work or the materials included with it, and specifically disclaim any implied warranties or merchantability or fitness for any particular purpose, and shall in no event be liable for any loss of profit or any other commercial damage, including but not limited to special, incidental, consequential, or other damages.</small></P>
+
+<hr>
+<small>&copy; 1993-2001 Christopher Keep, Tim McLaughlin, Robin Parmar.<br><A HREF="contact.html">contact us</A></small>

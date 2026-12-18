@@ -308,6 +308,7 @@ function loop(t){
 }
 function renderTick(t){
  if(connected&&(!awaitingView||playing)&&liveFrame(main,t)&&v.currentTime>lastTime&&t-lastFrame>=45){
+  if(automatic&&awaitingView&&takeSurround(main,clock()))return
   const dt=lastTime<0?0:v.currentTime-lastTime
   lastTime=v.currentTime;lastFrame=t
   if(dt>.65||dt<0){monitor?.event("videoJump");retire()}
@@ -546,8 +547,9 @@ function crowdScore(i,t){
 // Pose-bearing shots in at least two gallery trials. These are catalogue
 // indices, used for discovery only. Always keep most seats rotating.
 const priorWalkers=new Set([134,176,3,33,1,41,157,34,11,137,192,2,28,31,110,179,85,58,146,46,84,230,167,4])
+const frequentWalkers=new Set([134,41,85,3,33,176])
 function scoutSeats(list,t,count){
- return new Set(list.filter(f=>f.checked&&t-f.created<60000&&liveFrame(f,t)&&
+ return new Set(list.filter(f=>f.checked&&t-f.created<(frequentWalkers.has(f.index)&&count>=32?150000:60000)&&liveFrame(f,t)&&
   Number.isFinite(varietyCost(f.index,t))&&(priorWalkers.has(f.index)||crowdScore(f.index,t)>0))
   .sort((a,b)=>crowdScore(b.index,t)-crowdScore(a.index,t)||a.created-b.created)
   .slice(0,Math.floor(count/4)))
@@ -592,7 +594,7 @@ function nextFeed(){
   }
   const i=list[(pos+off)%list.length],n=nations[i]
   const count=countryCounts.get(n)||0,similar=occupied.get(settings[i])||0
-  const score=rank+(cameraResting(i,current)?1000:0)-(feeds.length<18&&(priorWalkers.has(i)||order.indexOf(i)<16)?180:0)+Math.max(0,count-2)*9+Math.max(0,similar-2)*6-
+  const score=rank-(feeds.length<12&&frequentWalkers.has(i)?200:0)+(cameraResting(i,current)?1000:0)-(feeds.length<18&&(priorWalkers.has(i)||order.indexOf(i)<16)?180:0)+Math.max(0,count-2)*9+Math.max(0,similar-2)*6-
    crowdScore(i,current)*7+(placeAge(i,current)<placeRest?400:0)+40*fade(placeAge(i,current),placeFade)+(retryAfter.get(i)>current?400:0)
   if(!best||score<best.score)best={rank,i,key,score,next:(pos+off+1)%list.length}
  }
@@ -709,6 +711,10 @@ function switchOnLoss(t,automaticLoss=false){
   main.shortUntil=t+30000
  }
  if(lock&&takeStandby(t,automaticLoss?'loss':'signal'))return
+ if(automaticLoss&&lock&&!pendingCut&&localTransfer(main,t,lock)){
+  monitor?.event('localTransfer')
+  return
+ }
  if(lock)monitor?.event('lossUnfilled')
  if(pendingCut)pendingCut.early=false
  if(!awaitingView){excluded=main.index;waitingSince=t}
@@ -783,7 +789,7 @@ function proposal(f,p,ref){
 // Only detector coordinates are queued. All sources keep advancing.
 let pendingCut=null
 function clearDetections(f){
- f.standby=null;f.seen=[];f.hits=[];f.checked=0;f.prior=null;f.miss=0
+ f.probe=null;f.closePass=false;f.standby=null;f.seen=[];f.hits=[];f.checked=0;f.prior=null;f.miss=0
 }
 function cancelPending(){pendingCut=null}
 // Across HLS reconnects, wait for a segment beyond the last one on screen.
@@ -801,10 +807,21 @@ function liveFrame(f,t){
   (f.release||f.live===true||(!f.h&&v.duration===Infinity))&&
   t-f.changed<1100&&v.currentTime>=f.displayed
 }
+// These catalogue entries preceded repeated or long losses of picture.
+// Require a sustained run and forward buffer before a new automatic cut.
+const checkBuffer=new Set([58,83,84,192])
+function safeArrival(f,t){
+ if(f.draining)return false
+ if(!checkBuffer.has(f.index))return true
+ if(f.stableSince==null||t-f.stableSince<12000)return false
+ const v=f.video,b=v.buffered
+ for(let i=0;i<b.length;i++)if(b.start(i)<=v.currentTime&&b.end(i)-v.currentTime>=3)return true
+ return false
+}
 function candidates(t){
  const result=[]
  for(const f of feeds){
-  if(!liveFrame(f,t)||t-f.checked>600||f.video.currentTime-f.sample>.65)continue
+  if(!liveFrame(f,t)||!safeArrival(f,t)||t-f.checked>600||f.video.currentTime-f.sample>.65)continue
   for(const p of f.hits)result.push({f,p,view:f})
  }
  return result
@@ -886,7 +903,7 @@ function drawablePose(box,joints,limit){
 }
 function stageShot(f,view,box){
  const v=f.video,at=v.currentTime,size=view.size*v.videoWidth
- if(!(at>Math.max(0,f.displayed))||!liveFrame(f,clock()))return null
+ if(!(at>Math.max(0,f.displayed))||!liveFrame(f,clock())||!safeArrival(f,clock()))return null
  drawFeed(f,gateCtx,view.left*v.videoWidth,view.top*v.videoHeight,size,size*.75,0,0,960,720)
  const joints=estimatePose(gateCanvas,box,3)
  if(!drawablePose(box,joints,+$('dots').value)||!liveFrame(f,clock())||
@@ -989,7 +1006,7 @@ async function finishPending(t,detector){
  const ref=awaitingView?anchor:lock&&heading(lock,center())
  const aligned=ref?proposal(view,target,ref):null
  if(ref&&!aligned){rejectShot(job);return}
- const staged=stageShot(f,aligned||view,aligned?.target||target)
+ const {staged,match}=stageAlternate(f,target,aligned)
  if(!staged){
   gateCtx.clearRect(0,0,960,720)
   rejectShot(job,'finalPoseReject');return
@@ -1000,7 +1017,7 @@ async function finishPending(t,detector){
  pendingCut=null;f.proven=true;verified++
  if(awaitingView&&excluded>=0)lossCuts++
  excluded=-1;awaitingView=false
- commit(f,target,view,clock(),aligned,staged)
+ commit(f,target,view,clock(),match,staged)
  gateCtx.clearRect(0,0,960,720)
  saveAnchor()
 }
@@ -1078,7 +1095,7 @@ function sameCrop(f,s){
 }
 function currentStandby(f,t){
  const s=f.standby
- if(!s||f===main||!liveFrame(f,t)||!sameCrop(f,s)||f.video.currentTime<s.at||
+ if(!s||f===main||!safeArrival(f,t)||!liveFrame(f,t)||!sameCrop(f,s)||f.video.currentTime<s.at||
     f.video.currentTime-s.at>.6||t-s.checked>600||!Number.isFinite(varietyCost(f.index,t)))return null
  return s
 }
@@ -1142,7 +1159,7 @@ function stageAlternate(f,p,match){
  return {staged,match}
 }
 function scoutStandby(f,t,single){
- if(f===main||!lock||!poseModel||poseFailed||f.retry>t)return
+ if(f===main||!lock||!safeArrival(f,t)||!poseModel||poseFailed||f.retry>t)return
  const s=currentStandby(f,t)
  if(s){
   if(!single)return
@@ -1177,7 +1194,7 @@ function scoutStandby(f,t,single){
  monitor?.event('standbyScout')
 }
 function plannedReady(s,count,t){
- return s.updates>=3&&(count>=2||t-s.started>=3000)
+ return s.updates>=3&&(count>=2||t-s.started>=1000)
 }
 function takeStandby(t,reason){
  if(!automatic)return false
@@ -1258,15 +1275,32 @@ function decide(t){
 function pickupCandidate(p,check){
  return p.run>=2&&p.changed&&p.score>=.58&&check(p)
 }
+// A local handoff can precede search only when an alternate walker has
+// already been observed moving in this shot. Verify the displayed pixels.
+function localTransfer(f,t,outgoing){
+ if(!pictureAvailable(t)||!liveFrame(f,t)||t-lastFrame>300||
+    t-f.checked>300||Math.abs(lastTime-f.sample)>.3)return false
+ const ref=outgoing||anchor
+ const boxes=f.seen.slice().sort((a,b)=>ref?gap(a,ref)-gap(b,ref):b.score-a.score)
+ for(const p of boxes){
+  if(outgoing&&(!p.motion||compatible(p,outgoing,center()||outgoing)))continue
+  if(!pickupCandidate(p,()=>true))continue
+  const box=projectedBox({at:f.sample,p},lastTime)
+  const joints=estimatePose(hd,box,3)
+  if(!drawablePose(box,joints,+$('dots').value)){monitor?.event('localPoseMiss');continue}
+  excluded=-1;awaitingView=false;startOvers++
+  acquire(box,t,joints);saveAnchor()
+  return true
+ }
+ return false
+}
 function reacquireHere(f,t){
  if(f!==main||!playing||!awaitingView||t-waitingSince<localPickup||pendingCut||f.video.paused||f.bad||t-lastFrame>300)return
- // No camera cut. Resume tracking in the still-playing shot only after two
- // observations, while preferentially trying a different camera first.
- const person=f.seen.slice().sort((a,b)=>anchor?gap(a,anchor)-gap(b,anchor):b.score-a.score)
-  .find(p=>pickupCandidate(p,q=>strongPose(estimatePose(hd,q,3))))
- if(!person)return
- excluded=-1;awaitingView=false;startOvers++
- acquire(person,t);saveAnchor()
+ if(localTransfer(f,t,null))monitor?.event('localRecovered')
+ else if(monitor&&f.seen.length){
+  const repeated=f.seen.filter(p=>p.run>=2&&p.score>=.58)
+  monitor.event(!repeated.length?'localWeak':repeated.some(p=>p.changed)?'localUnconfirmed':'localStatic')
+ }
 }
 
 // Spend at most six existing slots on running sources with sustained
@@ -1282,9 +1316,57 @@ function hotScout(list,t){
  return list.filter(f=>t-(f.fullAt||0)>=650&&(t-f.sighted<4000||priorWalkers.has(f.index)||crowdScore(f.index,t)>0))
   .sort((a,b)=>(a.fullAt||0)-(b.fullAt||0))[0]
 }
+// Scan other parts of the same broadcast without moving the projected crop.
+// The probe owns its motion history, never a second connection.
+function probeDue(f,t,since){
+ return t-since>=localPickup&&t-(f.probeAt||0)>=(f.probe?.seen?.length?350:650)&&
+  f.video.currentTime!==f.probe?.sample
+}
+async function probeSurround(f,t,detector,generation){
+ let g=f.probe
+ if(!g||g.since!==waitingSince||g.aspect!==f.aspect){
+  g=f.probe={index:f.index,aspect:f.aspect,since:waitingSince,checked:0,passes:0}
+  aim(g,((f.side||0)+1)%views[f.index].length)
+ }
+ if(g.passes>=3){aim(g,(g.side+1)%views[g.index].length);g.passes=0}
+ const v=f.video,u=v.videoWidth*g.size
+ g.sample=v.currentTime;f.probeAt=t;g.passes++
+ drawFeed(f,snap,g.left*v.videoWidth,g.top*v.videoHeight,u,u*.75,0,0,W,H)
+ const found=await detector.detect(sleepCanvas,22,.4)
+ if(generation!==epoch||f!==main||!awaitingView||g.since!==waitingSince||!liveFrame(f,clock()))return
+ const boxes=detectPeople(found,.42)
+ confirm(g,boxes,clock(),motion(g,snap.getImageData(0,0,W,H).data))
+ checks++;monitor?.event('surroundScan')
+ if(boxes.length)monitor?.event('surroundBox')
+ const p=g.seen.find(p=>p.motion&&pickupCandidate(p,q=>drawablePose(q,estimatePose(sleepCanvas,q,1),+$('dots').value)))
+ if(p)g.pick={p,at:g.sample,checked:g.checked}
+ else g.pick=null
+}
+function freshPick(g,since,t,at){
+ const pick=g?.pick
+ return !!pick&&g.since===since&&t>=pick.checked&&t-pick.checked<300&&
+  at>pick.at&&at-pick.at<=.3
+}
+function takeSurround(f,t){
+ const g=f.probe
+ if(!freshPick(g,waitingSince,t,f.video.currentTime)||pendingCut||lock||!awaitingView)return false
+ const p=projectedBox(g.pick,f.video.currentTime)
+ g.pick=null
+ const aligned=anchor?proposal(g,p,anchor):null
+ const staged=stageShot(f,aligned||g,aligned?.target||p)
+ if(!staged){gateCtx.clearRect(0,0,960,720);return false}
+ epoch++;verified++;startOvers++;excluded=-1
+ commit(f,p,g,clock(),aligned,staged)
+ gateCtx.clearRect(0,0,960,720);saveAnchor()
+ monitor?.event('surroundPickup')
+ return true
+}
 function stale(f,t){
  if(f.video.currentTime<f.displayed||f.draining&&f!==main)f.bad=true
- if(f.video.currentTime!==f.time){f.time=f.video.currentTime;f.changed=t}
+ if(f.video.readyState<2||f.video.seeking||f.video.paused||t-f.changed>850)f.stableSince=null
+ if(f.video.currentTime!==f.time){
+  if(f.time>0&&f.video.currentTime>f.time&&f.video.readyState>=2&&!f.video.seeking)f.stableSince??=t
+  f.time=f.video.currentTime;f.changed=t}
  return f.video.ended||(f.bad&&t-f.created>2200)||t-f.changed>(f.time>0?(f===main&&automatic?2500:8000):18000)
 }
 // Four background crops share one detector pass. The projection and the
@@ -1333,6 +1415,25 @@ function revisitNeeded(f,firstFocus){
  return firstFocus&&f.seen.some(p=>p.score>=.32)||
   !f.revisit&&f.seen.some(p=>p.run===1&&p.score>=.53)
 }
+// Alternate a closer look with the standard field of view. The detector
+// sees more pixels per pedestrian. Motion and poses stay in shot coordinates.
+function closeProbe(f,t,onAir,waiting){
+ if(f.closePass||t-f.checked>800||f.video.videoWidth*f.size<380)return null
+ const s=f.standby
+ const p=onAir&&waiting?f.seen.filter(p=>p.h<100&&(p.changed||p.run>=2))
+  .sort((a,b)=>Number(b.changed)-Number(a.changed)||b.score-a.score)[0]:
+  !onAir&&s&&!s.joints&&s.p.h<75?s.p:null
+ if(!p)return null
+ const dt=clamp((t-f.checked)/1000,0,.4)
+ return focusWindow(p,{x:p.x+dt*p.dx,y:p.y+dt*p.dy})
+}
+function closePixels(f,r){
+ const video=f.video,unit=f.size*video.videoWidth/W
+ drawFeed(f,tiles,f.left*video.videoWidth+r.x*unit,f.top*video.videoHeight+r.y*unit,
+  W*r.scale*unit,H*r.scale*unit,0,0,W,H)
+ // The detector expects a single 320 by 240 input.
+ snap.drawImage(grid,0,0,W,H,0,0,W,H)
+}
 async function inspectViews(batch,detector,generation){
  const tiled=batch.length>1
  const surface=tiled?tiles:snap
@@ -1346,12 +1447,23 @@ async function inspectViews(batch,detector,generation){
   return {f,x,y,side:f.side,left:f.left,top:f.top,size:f.size}
  })
  const discovery=tiled||awaitingView||batch[0]!==main
+ const single=batch[0]
+ const probe=tiled?null:closeProbe(single,clock(),single===main,awaitingView)
+ const original=probe?snap.getImageData(0,0,W,H):null
+ if(!tiled)single.closePass=!!probe
+ if(probe)closePixels(single,probe)
  const results=await detector.detect(tiled?grid:sleepCanvas,tiled?48:22,discovery?.28:.4)
  if(epoch!==generation)return
+ if(probe)snap.putImageData(original,0,0)
  const t=clock()
  for(const {f,x,y,side,left,top,size} of samples){
   if(!feeds.includes(f)||side!==f.side||left!==f.left||top!==f.top||size!==f.size||!liveFrame(f,t))continue
-  const boxes=detectPeople(tiled?tileResults(results,x,y):results,discovery?.3:.42)
+  let boxes=detectPeople(tiled?tileResults(results,x,y):results,discovery?.3:.42)
+  if(probe){
+   boxes=boxes.map(q=>unzoom(q,probe)).filter(p=>p.h>=17&&p.w>=5&&p.x>10&&p.x<W-10&&p.y>10&&p.y<H-10)
+   monitor?.event(f===main?'localZoom':'standbyZoom')
+   if(boxes.some(p=>p.score>=.58))monitor?.event('zoomBox')
+  }
   if(monitor&&awaitingView){
    monitor.event(tiled?'tile':f===main?'main':'single')
    if(boxes.length)monitor.event(tiled?'tileBox':f===main?'mainBox':'singleBox')
@@ -1448,6 +1560,10 @@ async function scan(t){
   const due=onScreen&&t-main.checked>=(lock?200:t-main.sighted<1800?180:310)
   let batch=[]
   const rescue=background.find(f=>backups.has(f)&&t-f.checked>=Math.max(600,backups.size*300))
+  if(awaitingView&&playing&&onScreen&&!pendingCut&&probeDue(main,t,waitingSince)){
+   await probeSurround(main,t,detector,generation)
+   return
+  }
   if(rescue)batch=[rescue]
   else if(due)batch=[main]
   else if(tracking)batch=[tracking]

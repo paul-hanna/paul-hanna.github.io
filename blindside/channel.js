@@ -1,6 +1,6 @@
 import {soundControl} from './playback.js'
 import {matchSound} from './sound.js?v=mobile'
-import {stadium} from './field.js?v=defenders'
+import {stadium} from './field.js?v=reverse'
 const $=s=>document.querySelector(s),loading=$('#loading'),caption=$('footer')
 let audio,muted=true,spoken,contact,announcement,review
 function finishSpeech(line){

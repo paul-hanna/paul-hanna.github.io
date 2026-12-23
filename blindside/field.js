@@ -180,23 +180,36 @@ export function stadium(gallery=false){
    renderer.setScissorTest(true)
    function box(l,b,r,t){renderer.setViewport(l,b,r,t);renderer.setScissor(l,b,r,t)}
    box(0,h-L,W,L)
-   const span=Math.max(57,35*W/L)
-   wide.left=-span;wide.right=span;wide.top=span*L/W;wide.bottom=-wide.top
-   wide.position.set(0,96,33);wide.lookAt(0,0,0);wide.updateProjectionMatrix()
-   pose(live)
-   const radius=Math.max(.41,2.5*2*span/W)
-   for(const dot of [marker,rim]){
-    dot.visible=true
-    dot.position.copy(ball.position)
-    dot.quaternion.copy(wide.quaternion)
-    dot.scale.setScalar(dot===rim?radius*1.26:radius)
+   const foulReplay=replay&&!offside
+   if(foulReplay){
+    // Elevated reverse angle across the challenge, locked to the same replay pose.
+    pose(a)
+    ball.scale.setScalar(1.12)
+    cam.aspect=W/L;cam.updateProjectionMatrix()
+    const reverse=angle+Math.PI*.81
+    const distance=Math.max(1,.95/cam.aspect)
+    cam.position.set(x-4.4*distance*Math.sin(reverse),.65+5.6*distance,z+4.4*distance*Math.cos(reverse))
+    cam.lookAt(x,.65,z)
+    renderer.render(scene,cam)
+   }else{
+    const span=Math.max(57,35*W/L)
+    wide.left=-span;wide.right=span;wide.top=span*L/W;wide.bottom=-wide.top
+    wide.position.set(0,96,33);wide.lookAt(0,0,0);wide.updateProjectionMatrix()
+    pose(live)
+    const radius=Math.max(.41,2.5*2*span/W)
+    for(const dot of [marker,rim]){
+     dot.visible=true
+     dot.position.copy(ball.position)
+     dot.quaternion.copy(wide.quaternion)
+     dot.scale.setScalar(dot===rim?radius*1.26:radius)
+    }
+    renderer.render(scene,wide)
+    marker.visible=rim.visible=false
    }
-   renderer.render(scene,wide)
-   marker.visible=rim.visible=false
    const cw=stack?w:w-W-3,ch=stack?H-L-3:H
    box(stack?0:W+3,h-H,cw,ch)
    cam.aspect=cw/ch;cam.updateProjectionMatrix()
-   if(replay)pose(a)
+   if(offside)pose(a)
    ball.scale.setScalar(1.12)
    if(!replay&&!penalty){
     const distance=Math.max(1,.95/cam.aspect)

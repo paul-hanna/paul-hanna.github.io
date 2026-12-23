@@ -64,9 +64,14 @@ if(typeof importScripts==='function'){
  importScripts('football.js')
  onmessage=async({data})=>{
   try{
-   await air(()=>Football({printErr:()=>{},setStatus:status=>{
+   // The fetch stream contains decoded bytes. Emscripten's package
+   // metadata gives the decoded size even when HTTP uses gzip.
+   let packageBytes=0
+   await air(()=>Football({printErr:()=>{},
+    getPreloadedPackage(_name,size){packageBytes=size;return null},
+    setStatus:status=>{
     const bytes=status.match(/[(](\d+)\/(\d+)[)]/)
-    if(bytes)postMessage({loaded:+bytes[1]/+bytes[2]})
+    if(bytes&&packageBytes>0)postMessage({loaded:Math.min(1,+bytes[1]/packageBytes)})
    }}),data,
      a=>postMessage(a,[a.buffer]),(attempt,f)=>postMessage({attempt,f}))
   }catch(e){postMessage(String(e))}

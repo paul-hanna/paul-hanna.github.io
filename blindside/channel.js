@@ -63,7 +63,7 @@ function passReview(frames,a){
  return {index,still,line,id,x,z,text:'VAR   /   BLU offside by '+distance+'\nFree kick to RED'}
 }
 function fixture(seed){
- const worker=new Worker('./match.js'),frames=[],events=[]
+ const worker=new Worker('./match.js?v=decoded'),frames=[],events=[]
  let stop=-1
  const cards=[0,0,0,0]
  const booked=new Set()
@@ -71,7 +71,7 @@ function fixture(seed){
  worker.onerror=()=>game.error=true
  worker.onmessage=({data:a})=>{
   if(typeof a==='string'){game.error=true;worker.terminate();return}
-  if(a.loaded!==undefined){game.loaded=a.loaded;return}
+  if(a.loaded!==undefined){game.loaded=Math.min(1,a.loaded);return}
   if(a.attempt!==undefined){game.progress=a;return}
   const f=frames.length
   if(a[8]>=0&&a[10]!==stop){

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en" data-gallery><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind Side</title>
+<style>
+*{box-sizing:border-box}
+body{background:#11110f;color:#ebebe6;margin:0;overflow:hidden;font:clamp(10px,1.1vw,19px)/1.35 'Helvetica Neue',Arial,sans-serif;letter-spacing:.012em}
+canvas{display:block}
+header,button,footer,#loading{position:fixed}
+header,footer{right:0;bottom:0;color:white;background:#132fd9;padding:.8em 1.35em;font-size:clamp(12px,1.375vw,23px);letter-spacing:-.015em}
+header{display:grid;grid-template-columns:1fr auto auto auto;gap:0 1.15em;align-items:baseline;text-align:right;font-variant-numeric:tabular-nums}
+header>*:nth-child(4n+1){text-align:left}
+footer{white-space:pre-line}
+button{bottom:0;left:0;color:white;font:inherit;border:none;background:#132fd9;cursor:pointer;padding:1em;border-radius:0}
+#loading{inset:0;z-index:2;display:grid;place-content:center;background:#132fd9;color:white;text-align:left;font:300 clamp(20px,2.6vw,44px)/1.17 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+#loading>div,#loading>output{position:absolute;left:26.4%;transform:translateY(-50%)}
+#loading>div{top:19.2%}#loading>output{top:73.3%}
+[hidden]{display:none!important}
+@media(max-width:360px),(max-height:380px){header,footer{font-size:10px;padding:.55em .85em;column-gap:.85em}}
+</style>
+<header aria-label="Score and cards">
+  <time>00:00</time><span>Goals</span><span>Yellow</span><span>Red</span>
+  <span>RED</span><span id="RED">0</span><span id="REDY">0</span><span id="REDR">0</span>
+  <span>BLU</span><span id="BLU">0</span><span id="BLUY">0</span><span id="BLUR">0</span>
+</header>
+<footer hidden></footer><button>Sound off</button><div id="loading"><div>Blind Side</div><output id="percent">Loading 0%</output></div>
+<script type=module src="./channel.js"></script></html>

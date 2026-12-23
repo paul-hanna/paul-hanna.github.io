@@ -1,0 +1,5 @@
+Blind Side • Pitch Algorithm
+Google Research Football, Copyright 2019 Google LLC & Bastiaan Konings.
+Engine, motion and player data from the project's GRF installation.
+Modified for WebAssembly, custom officiating and browser control.
+See football-license.txt, engine.txt, font.txt, emscripten.txt and three.txt.

@@ -143,9 +143,14 @@ export function stadium(gallery=false){
  marker.renderOrder=101;rim.renderOrder=100
  ball.material=sphere;ball.castShadow=gallery
  const reviewCam=new T.OrthographicCamera(-10,10,10,-10,.1,220)
- const guide=add(new T.PlaneGeometry(1,72),new T.MeshBasicMaterial({color:gallery?0x161616:0xffffff}))
+ const guide=add(new T.PlaneGeometry(1,72),new T.MeshBasicMaterial({color:0xf12112}))
  const ring=add(new T.RingGeometry(.65,.75,64),new T.MeshBasicMaterial({color:gallery?0x132fd9:0xffe600}))
- guide.rotation.x=ring.rotation.x=-Math.PI/2
+ const limit=add(new T.RingGeometry(.65,.75,64),new T.MeshBasicMaterial({color:0xf12112}))
+ const zone=add(new T.PlaneGeometry(1,72),new T.MeshBasicMaterial({
+  color:gallery?0x4155a5:0xfdfdfd,transparent:true,opacity:.19,depthWrite:false
+ }))
+ zone.visible=limit.visible=false
+ zone.rotation.x=limit.rotation.x=guide.rotation.x=ring.rotation.x=-Math.PI/2
  guide.visible=ring.visible=false
  let w,h
  function pose(a){
@@ -200,22 +205,43 @@ export function stadium(gallery=false){
    }
   }else pose(a)
   if(offside){
-   const {line,id,freeze}=offside
+   // Look across the field from RED's goal. Fit the receiving player and
+   // the second- and third-last opponents to the same kick-time view.
+   const {line,id,freeze,still}=offside
    const k=32+id*108
-   const cx=(line+x)/2
-   const half=Math.max(5,4.4*cam.aspect,Math.abs(x-line)*.72+2)
+   const defenders=Array.from({length:11},(_,i)=>32+i*108)
+    .filter(i=>still[i+2]).sort((i,j)=>still[i]-still[j])
+   const boundary=defenders[1]??defenders[0]
+   const points=[k,...defenders.slice(1,3)].map(i=>[still[i],still[i+1]])
+   points.push([line,z])
+   const byDefender=Math.abs(still[boundary]-line)<.015
+   if(!byDefender&&line<-.01)points.push([still[0],still[1]])
+   const yaw=.105,tilt=.53,c=Math.cos(yaw),s=Math.sin(yaw),e=Math.sin(tilt)
+   const u=points.map(([px,pz])=>pz*c+px*s)
+   const v=points.map(([px,pz])=>(px*c-pz*s)*e)
+   const midU=(Math.min(...u)+Math.max(...u))/2
+   const midV=(Math.min(...v)+Math.max(...v))/2
+   const cx=midU*s+midV*c/e,cz=midU*c-midV*s/e
+   const half=Math.max(5,(Math.max(...u)-Math.min(...u))*.58+1.8,
+     ((Math.max(...v)-Math.min(...v))*.7+3.1)*cam.aspect)
    const depth=half/cam.aspect
    Object.assign(reviewCam,{left:-half,right:half,top:depth,bottom:-depth})
    reviewCam.updateProjectionMatrix()
-   reviewCam.position.set(cx,42,z+31)
-   reviewCam.lookAt(cx,0,z)
+   reviewCam.position.set(cx-90*c,90*Math.tan(tilt),cz+90*s)
+   reviewCam.lookAt(cx,0,cz)
    guide.position.set(line,.024,0)
-   guide.scale.x=Math.max(.062,half*.011)
-   guide.visible=freeze
-   ring.position.set(a[k],.035,a[k+1])
+   guide.scale.x=Math.max(.09,half*.012)
+   zone.position.set((line-55)/2,.012,0)
+   zone.scale.x=Math.max(0,line+55)
+   zone.visible=guide.visible=freeze
+   ring.position.set(a[k],.04,a[k+1])
+   limit.position.set(a[boundary],.04,a[boundary+1])
+   ring.scale.setScalar(Math.max(1,half*.095))
+   limit.scale.copy(ring.scale)
    ring.visible=true
+   limit.visible=freeze&&byDefender
    renderer.render(scene,reviewCam)
-   guide.visible=ring.visible=false
+   guide.visible=ring.visible=zone.visible=limit.visible=false
    return
   }
   if(penalty){

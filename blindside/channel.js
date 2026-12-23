@@ -1,5 +1,5 @@
 import {matchSound} from './sound.js'
-import {stadium} from './field.js'
+import {stadium} from './field.js?v=defenders'
 const $=s=>document.querySelector(s),loading=$('#loading'),caption=$('footer')
 let audio,muted=true,spoken,contact,announcement,review
 function finishSpeech(line){

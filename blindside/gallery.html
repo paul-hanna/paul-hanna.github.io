@@ -15,6 +15,7 @@ button{bottom:0;left:0;color:white;font:inherit;border:none;background:#132fd9;c
 #loading>div{top:19.2%}#loading>output{top:73.3%}
 [hidden]{display:none!important}
 @media(max-width:360px),(max-height:380px){header,footer{font-size:10px;padding:.55em .85em;column-gap:.85em}}
+footer.goal{inset:50% auto auto 50%;transform:translate(-50%,-50%);font-size:clamp(24px,4vw,64px);line-height:1;padding:.6em 1em}
 </style>
 <header aria-label="Score and cards">
   <time>00:00</time><span>Goals</span><span>Yellow</span><span>Red</span>
@@ -22,4 +23,4 @@ button{bottom:0;left:0;color:white;font:inherit;border:none;background:#132fd9;c
   <span>BLU</span><span id="BLU">0</span><span id="BLUY">0</span><span id="BLUR">0</span>
 </header>
 <footer hidden></footer><button>Sound off</button><div id="loading"><div>Blind Side</div><output id="percent">Loading 0%</output></div>
-<script type=module src="./channel.js?v=reverse"></script></html>
+<script type=module src="./channel.js?v=goal"></script></html>

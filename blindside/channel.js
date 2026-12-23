@@ -23,7 +23,10 @@ function whistle(call){
   volume.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.65)
   source.connect(volume).connect(audio.destination);source.start();source.stop(audio.currentTime+.7)
  }
- if(window.speechSynthesis){
+ return announce(call)
+}
+function announce(call){
+ if(!muted&&window.speechSynthesis){
   const line=new SpeechSynthesisUtterance(call);line.lang='en-GB'
   announcement=line
   line.onend=line.onerror=()=>finishSpeech(line)
@@ -63,13 +66,17 @@ function fixture(seed){
  let stop=-1
  const cards=[0,0,0,0]
  const booked=new Set()
- const game={seed,worker,frames,events,restarts:[],percent:0,loaded:0}
+ const game={seed,worker,frames,events,goals:[],restarts:[],percent:0,loaded:0}
  worker.onerror=()=>game.error=true
  worker.onmessage=({data:a})=>{
   if(typeof a==='string'){game.error=true;worker.terminate();return}
   if(a.loaded!==undefined){game.loaded=Math.min(1,a.loaded);return}
   if(a.attempt!==undefined){game.progress=a;return}
   const f=frames.length
+  const prev=frames.at(-1)
+  if(prev&&(a[3]>prev[3]||a[4]>prev[4])){
+   game.goals.push({f,team:a[3]>prev[3]?'Red':'Blue'})
+  }
   if(a[8]>=0&&a[10]!==stop){
    stop=a[10]
    const id=a[8],offset=id<11?0:2,second=a[9]===2&&booked.has(id)
@@ -101,7 +108,7 @@ function fixture(seed){
  worker.postMessage(seed)
  return game
 }
-let current,next,last=-1,playhead,previousTime,catchUpAfter=0
+let current,next,shownGoal,last=-1,playhead,previousTime,catchUpAfter=0
 // Freeze the local broadcast before the restart. Never skip a kick to catch up.
 function playbackTime(now){
  if(playhead===undefined||now-previousTime>10000||now<previousTime){
@@ -166,7 +173,17 @@ function paint(){
  for(const [i,id] of ['REDY','REDR','BLUY','BLUR'].entries()){
   $('#'+id).textContent=event?.cards[i]??0
  }
- caption.hidden=!replay&&!penaltyView&&!showReset&&f!==2999
+ const goal=current.goals.findLast(g=>g.f<=f)
+ const showGoal=goal&&goal!==shownGoal&&f-goal.f<7&&!replay&&f!==2999&&
+  (!event||goal.f>event.f)&&(!reset||goal.f>reset.f)
+ if(showGoal){
+  shownGoal=goal
+  announce(goal.team+' goal!')
+  const started=Date.now()
+  review={started,until:started+1000,freezeAt:now}
+ }
+ caption.className=showGoal?'goal':''
+ caption.hidden=!showGoal&&!replay&&!penaltyView&&!showReset&&f!==2999
  if(penaltyView)caption.textContent=event.restart
  if(showReset){
   caption.textContent=reset.text
@@ -178,7 +195,8 @@ function paint(){
     freezeAt:Math.max(now,start+1600)}
   }
  }
- if(gallery)$('header').hidden=!caption.hidden
+ if(showGoal)caption.textContent='GOAL'
+ if(gallery)$('header').hidden=!caption.hidden&&!showGoal
  if(f===2999)caption.textContent='FULL TIME\nRED   '+a[3]+' – '+a[4]+'   BLU'
  if(showReset&&reset.offside){
   const lead=Math.ceil(Math.max(0,20-(f-reset.f))*.7)

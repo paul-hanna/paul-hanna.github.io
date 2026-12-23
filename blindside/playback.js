@@ -3,7 +3,7 @@
 export function soundControl(button,createEffects,onChange){
  const ios=/iPhone|iPod|iPad/.test(navigator.userAgent)||
   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
- let ctx,bed,effects,wanted=false,starting=false,token=0,timer
+ let auto=true,ctx,bed,effects,wanted=false,starting=false,token=0,timer
  function session(type){
   if(!ios)return
   try{if(navigator.audioSession)navigator.audioSession.type=type}catch{}
@@ -20,8 +20,8 @@ export function soundControl(button,createEffects,onChange){
   if(starting||document.hidden)return
   const id=++token
   wanted=starting=true
-  button.textContent='Starting…'
-  function fail(){if(token===id)stop('Retry sound')}
+  button.textContent=auto?'Tap for sound':'Starting…'
+  function fail(){if(token===id)stop(auto?'Tap for sound':'Retry sound')}
   timer=setTimeout(fail,8000)
   try{
    session('playback')
@@ -44,19 +44,34 @@ export function soundControl(button,createEffects,onChange){
    Promise.all([media,running]).then(()=>{
     if(id!==token)return
     if(ctx.state!=='running'||bed?.paused){fail();return}
-    clearTimeout(timer);starting=false
+    clearTimeout(timer);starting=false;auto=false
     onChange(ctx,effects)
     button.textContent='Sound on'
    }).catch(fail)
   }catch{fail()}
  }
+ // A blocked AudioContext.resume() may stay pending until a gesture.
+ // Retry from the gesture itself, invalidating the pending start.
+ function unlock(){
+  auto=false
+  starting=false
+  resume()
+ }
+ function firstTap(e){
+  if(auto&&e.target!==button)unlock()
+ }
+ document.addEventListener('touchend',firstTap,{passive:true})
+ document.addEventListener('click',firstTap)
  button.onclick=()=>{
+  if(auto){unlock();return}
   if(starting||button.textContent==='Sound on')stop()
   else resume()
  }
  document.addEventListener('visibilitychange',()=>{
+  if(auto&&!document.hidden){resume();return}
   if(!wanted)return
   if(document.hidden)stop('Resume sound',true)
   else resume()
  })
+ resume()
 }

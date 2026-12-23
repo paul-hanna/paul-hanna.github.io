@@ -1,4 +1,4 @@
-import {soundControl} from './playback.js'
+import {soundControl} from './playback.js?v=auto'
 import {matchSound} from './sound.js?v=mobile'
 import {stadium} from './field.js?v=reverse'
 const $=s=>document.querySelector(s),loading=$('#loading'),caption=$('footer')
@@ -61,6 +61,29 @@ function passReview(frames,a){
  const distance=gap<1?'<1 cm':gap<100?gap+' cm':(gap/100).toFixed(2)+' m'
  return {index,still,line,id,x,z,text:'VAR   /   BLU offside by '+distance+'\nFree kick to RED'}
 }
+// Describe the recorded challenge independently of the referee's card.
+function foulName(frames,impact,decision){
+ const victim=decision[23]
+ if(victim<0||impact<1)return 'Illegal contact'
+ const i=32+decision[8]*108,j=32+victim*108
+ const hit=frames[impact]??decision
+ const before=frames[Math.max(0,impact-4)]
+ const dt=(hit[28]-before[28])/1000
+ if(hit[j+5]||decision[j+5])return 'Tripping'
+ if(dt<=0||dt>.45)return 'Illegal contact'
+ const distance=a=>Math.hypot(a[0]-a[j],a[1]-a[j+1])
+ for(let n=impact-1;n>=0&&n>=impact-9;n--){
+  const p=frames[n]
+  if(hit[28]-p[28]>400)break
+  if((p[7]===victim||hit[j+6]>p[j+6])&&distance(p)<1.25&&distance(hit)>1.65)
+   return 'Late challenge'
+ }
+ const dx=before[j]-before[i],dz=before[j+1]-before[i+1],gap=Math.hypot(dx,dz)
+ const forward=k=>((hit[k]-before[k])*dx+(hit[k+1]-before[k+1])*dz)/(gap*dt)
+ if(gap>.1&&forward(j)>1&&forward(i)>forward(j))return 'Challenge from behind'
+ if(gap>.1&&forward(i)>4.5)return 'Charging'
+ return 'Illegal contact'
+}
 function fixture(seed){
  const worker=new Worker('./match.js?v=contact'),frames=[],events=[]
  let stop=-1
@@ -84,7 +107,6 @@ function fixture(seed){
    if(a[9]===3||second)cards[offset+1]++
    const card=second?'Second yellow · Red card':a[9]===3?'Red card':a[9]===2?'Yellow card':''
    const restart=a[11]?'Penalty to RED':'Free kick to RED'
-   const foul=a[9]===3?'Serious foul play':a[9]===2?'Reckless charge':'Charging'
    // GRF skips dead time at the whistle. Compare the foul time with
    // pre-stop samples and the stop time, never the repositioned players.
    let impact=f,delta=Math.abs(a[10]-a[27])
@@ -93,6 +115,7 @@ function fixture(seed){
     if(d<delta){delta=d;impact=n}
     if(frames[n][28]<=a[27])break
    }
+   const foul=foulName(frames,impact,a)
    events.push({f,impact,penalty:!!a[11],id,victim:a[23],card,foul,restart,cards:cards.slice()})
   }
   // Only the referee can identify offside. Never infer it from a kick.

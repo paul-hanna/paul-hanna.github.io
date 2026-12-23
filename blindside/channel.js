@@ -1,4 +1,5 @@
-import {matchSound} from './sound.js'
+import {soundControl} from './playback.js'
+import {matchSound} from './sound.js?v=mobile'
 import {stadium} from './field.js?v=defenders'
 const $=s=>document.querySelector(s),loading=$('#loading'),caption=$('footer')
 let audio,muted=true,spoken,contact,announcement,review
@@ -7,18 +8,13 @@ function finishSpeech(line){
  announcement=null
  if(review?.line===line)review.until=Math.max(review.until,Date.now()+200)
 }
-$('button').onclick=()=>{
- audio??=new AudioContext()
- contact??=matchSound(audio)
- muted=!muted
- if(muted)audio.suspend()
- else audio.resume()
- $('button').textContent=muted?'Sound off':'Sound on'
- if(muted){
-  if(announcement)finishSpeech(announcement)
+soundControl($('button'),matchSound,(ctx,play)=>{
+ audio=ctx;contact=play;muted=!ctx
+ if(muted&&announcement){
+  finishSpeech(announcement)
   window.speechSynthesis?.cancel()
  }
-}
+})
 function whistle(call){
  if(muted)return
  for(let frequency of [3050,3180]){

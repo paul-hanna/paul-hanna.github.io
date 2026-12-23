@@ -1,7 +1,8 @@
 // Web Audio version of the Pitch Algorithm contact envelopes and crowd mix.
-export function matchSound(ctx){
+export function matchSound(ctx,mediaBed=false){
+ const baseline=mediaBed?0:.95
  const crowd=ctx.createGain()
- crowd.gain.value=.95
+ crowd.gain.value=baseline
  crowd.connect(ctx.destination)
  fetch('./stands.mp3').then(r=>r.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
   const bed=ctx.createBufferSource()
@@ -11,7 +12,7 @@ export function matchSound(ctx){
   const g=crowd.gain,t=ctx.currentTime
   g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)
   g.linearRampToValueAtTime(Math.max(g.value,peak),t+.38)
-  g.setTargetAtTime(.95,t+.4,length)
+  g.setTargetAtTime(baseline,t+.4,length)
  }
  function sample(kind){
   const rate=24000,buffer=ctx.createBuffer(1,rate*.32,rate),wave=buffer.getChannelData(0)
@@ -31,7 +32,7 @@ export function matchSound(ctx){
   for(const [delay,gain] of [[0,1],[.061,.18],[.112,.09]]){
    const src=ctx.createBufferSource(),vol=ctx.createGain(),stereo=ctx.createStereoPanner()
    src.buffer=sounds[kind];src.playbackRate.value=rate
-   vol.gain.value=level*gain;stereo.pan.value=delay?-pan:pan
+   vol.gain.value=level*gain*(mediaBed?1.75:1);stereo.pan.value=delay?-pan:pan
    src.connect(vol).connect(stereo).connect(ctx.destination);src.start(ctx.currentTime+delay)
   }
  }

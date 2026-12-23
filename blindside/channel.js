@@ -63,7 +63,7 @@ function passReview(frames,a){
  return {index,still,line,id,x,z,text:'VAR   /   BLU offside by '+distance+'\nFree kick to RED'}
 }
 function fixture(seed){
- const worker=new Worker('./match.js?v=decoded'),frames=[],events=[]
+ const worker=new Worker('./match.js?v=contact'),frames=[],events=[]
  let stop=-1
  const cards=[0,0,0,0]
  const booked=new Set()

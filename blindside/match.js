@@ -68,6 +68,7 @@ if(typeof importScripts==='function'){
    // metadata gives the decoded size even when HTTP uses gzip.
    let packageBytes=0
    await air(()=>Football({printErr:()=>{},
+    locateFile:name=>name.endsWith(".wasm")?name+"?v=contact":name,
     getPreloadedPackage(_name,size){packageBytes=size;return null},
     setStatus:status=>{
     const bytes=status.match(/[(](\d+)\/(\d+)[)]/)

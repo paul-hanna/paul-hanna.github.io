@@ -57,6 +57,7 @@ export function stadium(gallery=false){
  }
  const white=new T.MeshBasicMaterial({color:gallery?0x353532:0xffffff})
  const net=panel(512,160,c=>{c.fillStyle='#fff9';for(let i=0;i<512;i+=9){c.fillRect(i,0,1,160);c.fillRect(0,i,512,1)}})
+ const backNet={}
  net.transparent=true
  for(let s of [-1,1]){
   function plane(w,h,x,y,z,angle,m){const o=add(new T.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.y=angle;return o}
@@ -65,7 +66,7 @@ export function stadium(gallery=false){
    plane(2,2.44,s*56,1.22,side*3.66,0,net)
   }
   add(new T.BoxGeometry(.13,.13,7.45),white).position.set(s*55,2.44,0)
-  plane(7.32,2.44,s*57,1.22,0,Math.PI/2,net)
+  backNet[s]=plane(7.32,2.44,s*57,1.22,0,Math.PI/2,net)
   plane(2,7.32,s*56,2.44,0,0,net).rotation.x=Math.PI/2
  }
  const materials=new Map()
@@ -169,7 +170,7 @@ export function stadium(gallery=false){
   })
   ball.position.set(a[0],Math.max(.145,a[2]),a[1]);spot.position.set(a[0],.02,a[1])
  }
- return (a,x,z,replay,live=a,penalty=false,angle=0,offside=null)=>{
+ return (a,x,z,replay,live=a,penalty=false,angle=0,offside=null,goalSide=0)=>{
   if(w!==innerWidth||h!==innerHeight){
    w=innerWidth;h=innerHeight;renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()
   }
@@ -211,12 +212,24 @@ export function stadium(gallery=false){
    cam.aspect=cw/ch;cam.updateProjectionMatrix()
    if(offside)pose(a)
    ball.scale.setScalar(1.12)
-   if(!replay&&!penalty){
+   if(!replay&&!penalty&&!goalSide){
     const distance=Math.max(1,.95/cam.aspect)
     cam.position.set(x,8*distance,z+12*distance)
     cam.lookAt(x,.48,z);renderer.render(scene,cam);return
    }
   }else pose(a)
+  if(goalSide){
+   // Keep the posts around the shot and look straight through the back net.
+   const distance=Math.max(7.4,8.8/cam.aspect)
+   cam.fov=54;cam.updateProjectionMatrix()
+   cam.position.set(goalSide*(55+distance),2.05,0)
+   cam.lookAt(goalSide*55,1.3,0)
+   backNet[goalSide].visible=false
+   renderer.render(scene,cam)
+   backNet[goalSide].visible=true
+   cam.fov=32;cam.updateProjectionMatrix()
+   return
+  }
   if(offside){
    // Look across the field from RED's goal. Fit the receiving player and
    // the second- and third-last opponents to the same kick-time view.

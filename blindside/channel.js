@@ -1,6 +1,6 @@
 import {soundControl} from './playback.js?v=auto'
 import {matchSound} from './sound.js?v=mobile'
-import {stadium} from './field.js?v=reverse'
+import {stadium} from './field.js?v=netcam'
 const $=s=>document.querySelector(s),loading=$('#loading'),caption=$('footer')
 let audio,muted=true,spoken,contact,announcement,review
 function finishSpeech(line){
@@ -179,6 +179,17 @@ function paint(){
   if($('#percent').textContent!==label)$('#percent').textContent=label
   return
  }
+ // Replay from recorded frames while the live clock stays on the goal.
+ if(review?.shot&&previousTime>=review.startShot){
+  const {first,end,side}=review.shot
+  const index=Math.min(end,first+Math.floor((previousTime-review.startShot)/65))
+  if(index===review.rendered)return
+  review.rendered=index
+  caption.hidden=true;caption.className=''
+  const r=current.frames[index]
+  draw(r,r[0],r[1],false,r,false,0,null,side)
+  return
+ }
  if(last===Math.floor(ms/40))return
  if(!muted&&last>=0&&f>last&&f-last<=6){
   for(let k=last+1;k<=f;k++)contact(current.frames[k],current.frames[k-1])
@@ -203,7 +214,21 @@ function paint(){
   shownGoal=goal
   announce(goal.team+' goal!')
   const started=Date.now()
-  review={started,until:started+1000,freezeAt:now}
+  const end=goal.f,side=goal.team==='Red'?1:-1
+  let first=end
+  // Stop at a restart or a discontinuity in the recorded ball path.
+  while(first>0&&end-first<35){
+   const p=current.frames[first-1],q=current.frames[first]
+   if(p[24]||Math.hypot(q[0]-p[0],q[1]-p[1])>4)break
+   first--
+  }
+  const startShot=started+1000
+  review={started,freezeAt:now,until:startShot}
+  if(first<end){
+   review.shot={first,end,side}
+   review.startShot=startShot
+   review.until=startShot+(end-first)*65+350
+  }
  }
  caption.className=showGoal?'goal':''
  caption.hidden=!showGoal&&!replay&&!penaltyView&&!showReset&&f!==2999
